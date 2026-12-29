@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -62,10 +63,9 @@ fun Modifier.pinchZoom(onZoom: (Float) -> Unit, onEnd: () -> Unit) = pointerInpu
     }
 }
 
-/** صفحة المصحف: ورقة معتمة (أبيض/كريمي/أسود) بإطار مزخرف بسيط، والنص بالرسم العثماني وأرقام الآيات في دواير خضرا */
+/** صفحة المصحف: ورقة معتمة (أبيض/كريمي/أسود) بإطار بسيط، والنص بالرسم العثماني وأرقام الآيات في دواير خضرا */
 @Composable
 fun MushafPage(page: Int, paper: Paper, favKeys: Set<AyahRef>, fontSize: Int, mode: PageMode, modifier: Modifier = Modifier, onAyahTap: (AyahRef) -> Unit) {
-    val p = LocalPalette.current
     val segments = remember(page) { Quran.segments(page) }
     Column(
         modifier.background(paper.bg, RoundedCornerShape(18.dp)).drawBehind {
@@ -99,11 +99,11 @@ private fun SurahBanner(s: Int, paper: Paper) {
     val p = LocalPalette.current
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).border(1.5.dp, paper.frame, RoundedCornerShape(12.dp))
         .background(paper.frame.copy(alpha = .22f), RoundedCornerShape(12.dp)).padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-        Text("سورة ${Quran.surah(s).name}", style = TextStyle(fontFamily = quranFamily(), fontSize = 22.sp, color = if (paper.bg.luminance() < .3f) p.title else Color(0xFF7A5A16)))
+        Text("سورة ${Quran.surah(s).name}", style = TextStyle(fontFamily = quranFamily(), fontSize = 22.sp, color = if (paper.bg.lum() < .3f) p.title else Color(0xFF7A5A16)))
     }
 }
 
-private fun Color.luminance(): Float = .2126f * red + .7152f * green + .0722f * blue
+private fun Color.lum(): Float = .2126f * red + .7152f * green + .0722f * blue
 
 @Immutable private data class Span(val start: Int, val end: Int, val ref: AyahRef)
 
@@ -120,9 +120,8 @@ private fun SegmentText(seg: PageSegment, paper: Paper, favKeys: Set<AyahRef>, f
                 val r = AyahRef(seg.surah, a); val st = length
                 val target = r in mode.targets
                 val color = when { !mode.isWird -> paper.ink; target && mode.hideTargets -> hidden; target -> paper.ink; else -> dim }
-                withStyle(SpanStyle(color = color, background = when { r in favKeys -> p.accentSoft.copy(alpha = .45f); mode.isWird && target && !mode.hideTargets -> p.wird; else -> Color.Unspecified })) {
-                    append(Quran.text(r))
-                }
+                val bg = when { r in favKeys -> p.accentSoft.copy(alpha = .45f); mode.isWird && target && !mode.hideTargets -> p.wird; else -> Color.Unspecified }
+                withStyle(SpanStyle(color = color, background = bg)) { append(Quran.text(r)) }
                 append(" "); appendInlineContent("n$a", a.toString()); append(" ")
                 spans += Span(st, length, r)
             }
@@ -145,7 +144,7 @@ private fun SegmentText(seg: PageSegment, paper: Paper, favKeys: Set<AyahRef>, f
     )
 }
 
-/** رقم الآية في دايرة خضرا (زي المصاحف المطبوعة في التطبيقات) */
+/** رقم الآية في دايرة خضرا */
 @Composable
 fun AyahNumber(n: Int, fontSize: Int) {
     Box(Modifier.fillMaxSize().padding(1.dp).background(Color(0xFFCFE3B4), CircleShape).border(1.dp, Color(0xFF5E8B35), CircleShape),
